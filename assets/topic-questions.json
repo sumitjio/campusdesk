@@ -1,0 +1,28 @@
+{
+  "papers": {
+    "bas103-2023-24": {
+      "subject": "Engineering Mathematics I",
+      "code": "BAS103",
+      "session": "2023–24",
+      "url": "https://www.aktuonline.com/papers/btech-1-sem-engineering-mathematics-1-bas103-mar-2024.pdf"
+    },
+    "bas103-2024-25": {
+      "subject": "Engineering Mathematics I",
+      "code": "BAS103",
+      "session": "2024–25",
+      "url": "https://www.aktuonline.com/papers/btech-1-sem-engineering-mathematics-1-bas103-mar-2025.pdf"
+    }
+  },
+  "questions": [
+    {"paper":"bas103-2023-24","unit":1,"ref":"3(a)","page":1,"topic":"Eigenvectors","prompt":"Work out the eigenvectors of the given 3 × 3 matrix."},
+    {"paper":"bas103-2024-25","unit":1,"ref":"2(a)","page":1,"topic":"Matrix normal form","prompt":"Reduce the given matrix to normal form and record the invertible row and column transformations."},
+    {"paper":"bas103-2023-24","unit":2,"ref":"2(b)","page":1,"topic":"Euler’s theorem","prompt":"Check the first- and second-order identities for the given homogeneous function."},
+    {"paper":"bas103-2024-25","unit":2,"ref":"4(a)","page":2,"topic":"Curve tracing","prompt":"Sketch the algebraic curve after finding its symmetry and behavior near the origin and asymptotes."},
+    {"paper":"bas103-2023-24","unit":3,"ref":"5(b)","page":2,"topic":"Lagrange multipliers","prompt":"Find the maximum of the given pressure function on the unit sphere."},
+    {"paper":"bas103-2024-25","unit":3,"ref":"5(a)","page":2,"topic":"Jacobians","prompt":"Derive the inverse Jacobian for a transformation involving a product, a sum of squares, and a sum."},
+    {"paper":"bas103-2023-24","unit":4,"ref":"6(b)","page":2,"topic":"Beta and gamma functions","prompt":"Derive the identity connecting the beta function with a ratio of gamma functions."},
+    {"paper":"bas103-2024-25","unit":4,"ref":"6(b)","page":2,"topic":"Order of integration","prompt":"Sketch the given region, reverse the integration order, and evaluate the resulting double integral."},
+    {"paper":"bas103-2023-24","unit":5,"ref":"7(a)","page":2,"topic":"Divergence theorem","prompt":"Use the divergence theorem to evaluate the prescribed flux across a closed cylinder."},
+    {"paper":"bas103-2024-25","unit":5,"ref":"7(b)","page":2,"topic":"Stokes’ theorem","prompt":"Check Stokes’ theorem for the given vector field and triangular loop in the plane."}
+  ]
+}

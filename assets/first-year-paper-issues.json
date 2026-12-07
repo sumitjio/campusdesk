@@ -1,0 +1,417 @@
+{
+  "/aktu-pyqs/1st-year-pyqs/mathematics-1": [
+    {
+      "path": "/papers/aktu-btech-sem-1-engineering-mathematics-i-2025-26",
+      "semester": 1,
+      "year": "2025-26"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-engineering-mathematics-i-2024-25",
+      "semester": 1,
+      "year": "2024-25"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-engineering-mathematics-i-2023-24",
+      "semester": 1,
+      "year": "2023-24"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-engineering-mathematics-i-2022-23",
+      "semester": 1,
+      "year": "2022-23"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-engineering-mathematics-i-2021-22",
+      "semester": 1,
+      "year": "2021-22"
+    }
+  ],
+  "/aktu-pyqs/1st-year-pyqs/mathematics-2": [
+    {
+      "path": "/papers/aktu-btech-sem-2-engineering-mathematics-ii-2024-25",
+      "semester": 2,
+      "year": "2024-25"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-2-engineering-mathematics-ii-2023-24",
+      "semester": 2,
+      "year": "2023-24"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-2-engineering-mathematics-ii-2022-23",
+      "semester": 2,
+      "year": "2022-23"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-2-engineering-mathematics-ii-2021-22",
+      "semester": 2,
+      "year": "2021-22"
+    }
+  ],
+  "/aktu-pyqs/1st-year-pyqs/physics": [
+    {
+      "path": "/papers/aktu-btech-sem-1-engineering-physics-2025-26",
+      "semester": 1,
+      "year": "2025-26"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-engineering-physics-2024-25",
+      "semester": 1,
+      "year": "2024-25"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-2-engineering-physics-2024-25",
+      "semester": 2,
+      "year": "2024-25"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-engineering-physics-2023-24",
+      "semester": 1,
+      "year": "2023-24"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-2-engineering-physics-2023-24",
+      "semester": 2,
+      "year": "2023-24"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-engineering-physics-2022-23",
+      "semester": 1,
+      "year": "2022-23"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-2-engineering-physics-2022-23",
+      "semester": 2,
+      "year": "2022-23"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-engineering-physics-2021-22",
+      "semester": 1,
+      "year": "2021-22"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-2-engineering-physics-2021-22",
+      "semester": 2,
+      "year": "2021-22"
+    }
+  ],
+  "/aktu-pyqs/1st-year-pyqs/chemistry": [
+    {
+      "path": "/papers/aktu-btech-sem-1-engineering-chemistry-2025-26",
+      "semester": 1,
+      "year": "2025-26"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-engineering-chemistry-2024-25",
+      "semester": 1,
+      "year": "2024-25"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-2-engineering-chemistry-2024-25",
+      "semester": 2,
+      "year": "2024-25"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-engineering-chemistry-2023-24",
+      "semester": 1,
+      "year": "2023-24"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-2-engineering-chemistry-2023-24",
+      "semester": 2,
+      "year": "2023-24"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-engineering-chemistry-2022-23",
+      "semester": 1,
+      "year": "2022-23"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-2-engineering-chemistry-2022-23",
+      "semester": 2,
+      "year": "2022-23"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-engineering-chemistry-2021-22",
+      "semester": 1,
+      "year": "2021-22"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-2-engineering-chemistry-2021-22",
+      "semester": 2,
+      "year": "2021-22"
+    }
+  ],
+  "/aktu-pyqs/1st-year-pyqs/pps": [
+    {
+      "path": "/papers/aktu-btech-sem-1-programming-for-problem-solving-2025-26",
+      "semester": 1,
+      "year": "2025-26"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-programming-for-problem-solving-2024-25",
+      "semester": 1,
+      "year": "2024-25"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-2-programming-for-problem-solving-2024-25",
+      "semester": 2,
+      "year": "2024-25"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-programming-for-problem-solving-2023-24",
+      "semester": 1,
+      "year": "2023-24"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-2-programming-for-problem-solving-2023-24",
+      "semester": 2,
+      "year": "2023-24"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-programming-for-problem-solving-2022-23",
+      "semester": 1,
+      "year": "2022-23"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-2-programming-for-problem-solving-2022-23",
+      "semester": 2,
+      "year": "2022-23"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-programming-for-problem-solving-2021-22",
+      "semester": 1,
+      "year": "2021-22"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-2-programming-for-problem-solving-2021-22",
+      "semester": 2,
+      "year": "2021-22"
+    }
+  ],
+  "/aktu-pyqs/1st-year-pyqs/electrical": [
+    {
+      "path": "/papers/aktu-btech-sem-1-fundamentals-of-electrical-engineering-2025-26",
+      "semester": 1,
+      "year": "2025-26"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-fundamentals-of-electrical-engineering-2024-25",
+      "semester": 1,
+      "year": "2024-25"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-2-fundamentals-of-electrical-engineering-2024-25",
+      "semester": 2,
+      "year": "2024-25"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-fundamentals-of-electrical-engineering-2023-24",
+      "semester": 1,
+      "year": "2023-24"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-2-fundamentals-of-electrical-engineering-2023-24",
+      "semester": 2,
+      "year": "2023-24"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-fundamentals-of-electrical-engineering-2022-23",
+      "semester": 1,
+      "year": "2022-23"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-2-fundamentals-of-electrical-engineering-2022-23",
+      "semester": 2,
+      "year": "2022-23"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-basic-of-electrical-engineering-2021-22",
+      "semester": 1,
+      "year": "2021-22"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-2-basic-electrical-engineering-2021-22",
+      "semester": 2,
+      "year": "2021-22"
+    }
+  ],
+  "/aktu-pyqs/1st-year-pyqs/electronics": [
+    {
+      "path": "/papers/aktu-btech-sem-1-fundamentals-of-electronics-engineering-2025-26",
+      "semester": 1,
+      "year": "2025-26"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-fundamentals-of-electronics-engineering-2024-25",
+      "semester": 1,
+      "year": "2024-25"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-2-fundamentals-of-electronics-engineering-2024-25",
+      "semester": 2,
+      "year": "2024-25"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-fundamentals-of-electronics-engineering-2023-24",
+      "semester": 1,
+      "year": "2023-24"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-2-fundamentals-of-electronics-engineering-2023-24",
+      "semester": 2,
+      "year": "2023-24"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-fundamentals-of-electronics-engineering-2022-23",
+      "semester": 1,
+      "year": "2022-23"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-2-fundamentals-of-electronics-engineering-2022-23",
+      "semester": 2,
+      "year": "2022-23"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-emerging-domain-in-electronics-engineering-2021-22",
+      "semester": 1,
+      "year": "2021-22"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-2-emerging-domain-in-electronics-engineering-2021-22",
+      "semester": 2,
+      "year": "2021-22"
+    }
+  ],
+  "/aktu-pyqs/1st-year-pyqs/mechanical": [
+    {
+      "path": "/papers/aktu-btech-sem-1-fundamentals-of-mechanical-engineering-2025-26",
+      "semester": 1,
+      "year": "2025-26"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-fundamentals-of-mechanical-engineering-2024-25",
+      "semester": 1,
+      "year": "2024-25"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-2-fundamentals-of-mechanical-engineering-2024-25",
+      "semester": 2,
+      "year": "2024-25"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-fundamentals-of-mechanical-engineering-2023-24",
+      "semester": 1,
+      "year": "2023-24"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-2-fundamentals-mechanical-engineering-2023-24",
+      "semester": 2,
+      "year": "2023-24"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-fundamentals-of-mechanical-engineering-2022-23",
+      "semester": 1,
+      "year": "2022-23"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-2-fundamentals-of-mechanical-engineering-2022-23",
+      "semester": 2,
+      "year": "2022-23"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-fundamentals-of-mechanical-engineering-mechatronics-2021-22",
+      "semester": 1,
+      "year": "2021-22"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-2-fundamentals-of-mechanical-engineering-mechatronics-2021-22",
+      "semester": 2,
+      "year": "2021-22"
+    }
+  ],
+  "/aktu-pyqs/1st-year-pyqs/soft-skills": [
+    {
+      "path": "/papers/aktu-btech-sem-1-soft-skills-2025-26",
+      "semester": 1,
+      "year": "2025-26"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-soft-skills-2024-25",
+      "semester": 1,
+      "year": "2024-25"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-2-soft-skills-2024-25",
+      "semester": 2,
+      "year": "2024-25"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-soft-skills-2023-24",
+      "semester": 1,
+      "year": "2023-24"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-2-soft-skills-2023-24",
+      "semester": 2,
+      "year": "2023-24"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-soft-skills-2022-23",
+      "semester": 1,
+      "year": "2022-23"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-2-soft-skills-2022-23",
+      "semester": 2,
+      "year": "2022-23"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-soft-skills-i-2021-22",
+      "semester": 1,
+      "year": "2021-22"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-2-soft-skill-ii-2021-22",
+      "semester": 2,
+      "year": "2021-22"
+    }
+  ],
+  "/aktu-pyqs/1st-year-pyqs/evs": [
+    {
+      "path": "/papers/aktu-btech-sem-1-environment-and-ecology-2025-26",
+      "semester": 1,
+      "year": "2025-26"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-environment-and-ecology-2024-25",
+      "semester": 1,
+      "year": "2024-25"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-2-environment-and-ecology-2024-25",
+      "semester": 2,
+      "year": "2024-25"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-environment-and-ecology-2023-24",
+      "semester": 1,
+      "year": "2023-24"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-2-environment-and-ecology-2023-24",
+      "semester": 2,
+      "year": "2023-24"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-1-environment-and-ecology-2022-23",
+      "semester": 1,
+      "year": "2022-23"
+    },
+    {
+      "path": "/papers/aktu-btech-sem-2-environment-and-ecology-2022-23",
+      "semester": 2,
+      "year": "2022-23"
+    }
+  ]
+}
