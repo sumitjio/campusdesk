@@ -43,11 +43,21 @@ android {
         }
     }
 
+    val uploadKeystore = providers.environmentVariable("CAMPUSDESK_UPLOAD_KEYSTORE").orNull
+    if (uploadKeystore != null) {
+        signingConfigs.create("playUpload") {
+            storeFile = file(uploadKeystore)
+            storeType = "PKCS12"
+            storePassword = providers.environmentVariable("CAMPUSDESK_UPLOAD_STORE_PASSWORD").get()
+            keyAlias = providers.environmentVariable("CAMPUSDESK_UPLOAD_KEY_ALIAS").get()
+            keyPassword = providers.environmentVariable("CAMPUSDESK_UPLOAD_KEY_PASSWORD").get()
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Local APKs may use the debug key. Play bundles use the private upload key.
+            signingConfig = signingConfigs.getByName(if (uploadKeystore == null) "debug" else "playUpload")
         }
     }
 }

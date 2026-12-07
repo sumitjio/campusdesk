@@ -1,7 +1,7 @@
 name: campus_desk
 description: A redesigned study workspace for AKTU students.
 publish_to: none
-version: 1.0.9+10
+version: 1.0.10+11
 environment:
   sdk: ^3.10.7
 dependencies:
@@ -31,6 +31,7 @@ flutter:
         - asset: assets/fonts/roboto-black.ttf
           weight: 900
   assets:
+    - PRIVACY.md
     - assets/sample-notice.pdf
     - assets/aktu-resource-links.json
     - assets/first-year-paper-issues.json

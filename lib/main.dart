@@ -10,9 +10,10 @@ import 'erp.dart';
 import 'internal_marks_page.dart';
 import 'library.dart';
 import 'plus_page.dart';
+import 'privacy_policy.dart';
 import 'timetable.dart';
 
-const _appVersion = '1.0.9';
+const _appVersion = '1.0.10';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -331,6 +332,15 @@ class _SignInState extends State<SignIn> {
                           ? null
                           : (value) =>
                                 setState(() => remember = value ?? false),
+                    ),
+                    Text(
+                      'Your sign-in details go to AKGEC ERP over HTTPS. '
+                      'Keep me signed in stores an encrypted session and profile on this device.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    TextButton(
+                      onPressed: () => PrivacyPolicyPage.open(context),
+                      child: const Text('Privacy policy'),
                     ),
                     if (error != null) ...[
                       Text(
@@ -1072,6 +1082,14 @@ class AboutPage extends StatelessWidget {
       children: [
         const Section('CampusDesk', subtitle: 'Version $_appVersion'),
         const SizedBox(height: 18),
+        Tile(
+          icon: Icons.privacy_tip_outlined,
+          title: 'Privacy policy',
+          subtitle: 'ERP sign-in and data saved on this device',
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => PrivacyPolicyPage.open(context),
+        ),
+        const SizedBox(height: 10),
         Tile(
           icon: Icons.mail_outline,
           title: 'Contact AKGEC',

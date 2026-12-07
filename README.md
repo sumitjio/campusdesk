@@ -24,6 +24,12 @@ flutter build apk --release --target-platform android-arm,android-arm64 --obfusc
 
 The APK is written to `build/app/outputs/flutter-apk/app-release.apk`. Keep the release symbols to decode Dart stack traces. Sign updates with the same key as the APK already installed on the device.
 
+## Google Play build
+
+Set `CAMPUSDESK_UPLOAD_KEYSTORE`, `CAMPUSDESK_UPLOAD_STORE_PASSWORD`, `CAMPUSDESK_UPLOAD_KEY_ALIAS`, and `CAMPUSDESK_UPLOAD_KEY_PASSWORD` in your local shell to use a private PKCS#12 upload key. Run `flutter build appbundle --release --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/play-symbols`. Keep the keystore, passwords, and symbols private.
+
+The [privacy policy](PRIVACY.md) is also bundled in the app and available before ERP sign-in.
+
 ## Features
 
 - AKGEC ERP sign-in, profile, session restore and sign-out.
