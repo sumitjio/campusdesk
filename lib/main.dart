@@ -11,9 +11,10 @@ import 'internal_marks_page.dart';
 import 'library.dart';
 import 'plus_page.dart';
 import 'privacy_policy.dart';
+import 'semester_alerts.dart';
 import 'timetable.dart';
 
-const _appVersion = '1.0.10';
+const _appVersion = '1.0.11';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -40,9 +41,23 @@ class _CampusDeskState extends State<CampusDesk> {
     _restoreTheme();
     CircularReminders.channel.setMethodCallHandler((call) async {
       if (call.method == 'opened') await _openReminderDocument();
+      if (call.method == 'semesterOpened') await _openSemesterDocument();
     });
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _openReminderDocument(),
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _openReminderDocument();
+      await _openSemesterDocument();
+    });
+  }
+
+  Future<void> _openSemesterDocument() async {
+    if (!mounted || _navigator.currentState == null) return;
+    final circular = await takeSemesterCircular();
+    if (circular == null || !mounted) return;
+    _navigator.currentState?.push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            CircularDocument(circular: circular, reminders: _reminders),
+      ),
     );
   }
 

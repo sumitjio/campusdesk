@@ -37,9 +37,11 @@ The [privacy policy](PRIVACY.md) is also bundled in the app and available before
 - In-app exam totals and subject marks for the signed-in student, with an exam selector and pull-to-refresh.
 - B.Tech course, semester and branch selection, official AKTU syllabus links, a first-year paper index, and public notes, papers, and Quantum collection links.
 - Public AKTU circulars with search, refresh, PDF preview, sharing, and offline access to cached circulars and PDFs.
-- Weekly timetable with per-class attend-or-miss forecasts based on the latest available ERP attendance, plus a next-class card on Attendance.
-- Topic-wise practice and solved tracking for Engineering Mathematics I (BAS103), with links to the original 2023–24 and 2024–25 exam papers.
+- Weekly timetable with a next-class forecast and shareable invites that classmates can preview and import.
+- Attendance changes between successful ERP refreshes, with updated subject percentages and the classes needed to reach 75%.
+- Topic-wise practice and solved tracking for Engineering Mathematics I (BAS103), with links to the original 2023–24 and 2024–25 papers and a daily plan based on the exam date and available study time.
 - Circular deadlines with on-device reminders and direct links back to the original notices. Android can delay alerts for battery management.
+- Optional Android background alerts for new AKTU circulars whose titles identify a B.Tech semester and, where applicable, a supported branch. Tap the alert to open the official PDF.
 
 ## Data sources and assets
 

@@ -14,13 +14,15 @@ CampusDesk does not retain your password or verification code after sign-in. If 
 
 ## Local preferences and reminders
 
-Theme preferences, timetable entries, solved-question progress, and circular reminders are saved on the device. CampusDesk may cache public circulars and PDFs. Device notifications use the public notice title and the deadline you choose. Notification details may be visible on the lock screen, depending on your Android settings.
+Theme preferences, timetable entries, solved-question progress, exam plans, and circular reminders are saved on the device. CampusDesk saves the previous subject totals in encrypted storage under each signed-in account so it can show attendance changes after you reopen the app. These totals stay on the device after sign-out and are used again when the same account signs in.
+
+CampusDesk may cache public circulars and PDFs. If you enable Android semester alerts, the device saves your chosen semester and branch and checks the public AKTU feed in the background. The app compares titles on the device. It does not send your coursework or preferences to AKTU with the feed request. Notifications use the public title and, for a reminder, the deadline you choose. When a new notice's title explicitly states a deadline, the alert may show that date. Notification details may be visible on the lock screen, depending on your Android settings.
 
 CampusDesk excludes stored preferences from Android backup and device transfer. To remove all locally stored CampusDesk data, use Clear storage in Android app settings or uninstall the app. You can remove timetable entries and reminders individually. CampusDesk does not create or delete AKGEC ERP accounts. For changes to college records or an ERP account, contact AKGEC.
 
 ## Public resources and sharing
 
-CampusDesk connects to AKTU to load public circulars. When you open a linked study resource or other external site, that service receives information normally sent with a web request, such as your IP address. External services handle data under their own policies. When you choose to share a PDF or link, your device sends it to the app or recipient you select.
+CampusDesk connects to AKTU to load public circulars. When you open a linked study resource or other external site, that service receives information normally sent with a web request, such as your IP address. External services handle data under their own policies. When you choose to share a PDF, link, or timetable invite, your device sends it to the app or recipient you select. A timetable invite contains class names, subject codes, weekdays, times, and rooms.
 
 CampusDesk does not operate a server that receives your credentials or academic records. This release does not include advertising or analytics SDKs, and CampusDesk does not sell personal information.
 

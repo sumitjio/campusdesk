@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'design.dart';
 import 'device_list.dart';
@@ -92,6 +94,92 @@ DeviceList<ScheduledClass> openTimetable(String scope) => DeviceList(
   ScheduledClass.fromJson,
   (slot) => slot.toJson(),
 );
+
+const _invitePrefix = 'campusdesk://timetable/v1/';
+const _maxInviteLength = 36000;
+const _maxSharedClasses = 80;
+
+String timetableInvite(List<ScheduledClass> slots) {
+  if (slots.isEmpty || slots.length > _maxSharedClasses) {
+    throw const FormatException('Share between 1 and 80 classes at a time.');
+  }
+  final data = [for (final slot in slots) slot.toJson()..remove('id')];
+  final invite =
+      '$_invitePrefix${base64Url.encode(utf8.encode(jsonEncode(data)))}';
+  readTimetableInvite(invite);
+  return invite;
+}
+
+List<ScheduledClass> readTimetableInvite(String text) {
+  const invalid = FormatException('Paste a valid CampusDesk timetable invite.');
+  if (text.length > _maxInviteLength) throw invalid;
+  final encoded = RegExp(
+    '$_invitePrefix([A-Za-z0-9_=-]+)',
+  ).firstMatch(text)?.group(1);
+  if (encoded == null) throw invalid;
+  final data = jsonDecode(utf8.decode(base64Url.decode(encoded)));
+  if (data is! List || data.isEmpty || data.length > _maxSharedClasses) {
+    throw invalid;
+  }
+  return [
+    for (final (index, item) in data.indexed)
+      switch (item) {
+        {
+          'subject': String subject,
+          'code': String code,
+          'room': String room,
+          'day': int day,
+          'minute': int minute,
+        }
+            when subject.trim().isNotEmpty &&
+                subject.length <= 120 &&
+                code.length <= 40 &&
+                room.length <= 80 &&
+                day >= 1 &&
+                day <= 7 &&
+                minute >= 0 &&
+                minute < 1440 =>
+          ScheduledClass(
+            id: 'preview-$index',
+            subject: subject.trim(),
+            code: code.trim(),
+            day: day,
+            minute: minute,
+            room: room.trim(),
+          ),
+        _ => throw invalid,
+      },
+  ];
+}
+
+List<ScheduledClass> mergeTimetables(
+  List<ScheduledClass> saved,
+  List<ScheduledClass> imported,
+) {
+  Object key(ScheduledClass slot) => (
+    slot.day,
+    slot.minute,
+    (slot.code.isEmpty ? slot.subject : slot.code).toLowerCase().replaceAll(
+      RegExp(r'[^\p{L}\p{N}]', unicode: true),
+      '',
+    ),
+  );
+  final keys = saved.map(key).toSet();
+  final stamp = DateTime.now().microsecondsSinceEpoch;
+  return [
+    ...saved,
+    for (final (index, slot) in imported.indexed)
+      if (keys.add(key(slot)))
+        ScheduledClass(
+          id: 'import-$stamp-$index',
+          subject: slot.subject,
+          code: slot.code,
+          day: slot.day,
+          minute: slot.minute,
+          room: slot.room,
+        ),
+  ];
+}
 
 ({ScheduledClass slot, DateTime start})? nextScheduledClass(
   List<ScheduledClass> slots,
@@ -252,6 +340,30 @@ class TimetablePage extends StatelessWidget {
   final DeviceList<ScheduledClass> timetable;
   final List<CourseAttendance> courses;
 
+  Future<void> _share(BuildContext context) async {
+    try {
+      final invite = timetableInvite(timetable.items);
+      final text =
+          'CampusDesk timetable\nPaste this invite in Timetable → Import.\n$invite';
+      await const MethodChannel('app.campusdesk/documents').invokeMethod<void>(
+        'share',
+        {'title': 'CampusDesk timetable', 'text': text},
+      );
+    } on FormatException catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.message)));
+      }
+    } on Exception {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not open the share menu.')),
+        );
+      }
+    }
+  }
+
   Future<void> _edit(BuildContext context, [ScheduledClass? slot]) async {
     final updated = await showDialog<ScheduledClass>(
       context: context,
@@ -336,12 +448,35 @@ class TimetablePage extends StatelessWidget {
                   'Link an ERP subject for a one-class forecast based on its current attendance.',
             ),
             const SizedBox(height: 14),
-            FilledButton.icon(
-              onPressed: timetable.loading || timetable.failed
-                  ? null
-                  : () => _edit(context),
-              icon: const Icon(Icons.add),
-              label: const Text('Add class'),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  onPressed: timetable.loading || timetable.failed
+                      ? null
+                      : () => _edit(context),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add class'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: slots.isEmpty ? null : () => _share(context),
+                  icon: const Icon(Icons.share_outlined),
+                  label: const Text('Share'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: timetable.loading || timetable.failed
+                      ? null
+                      : () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                _TimetableImport(timetable: timetable),
+                          ),
+                        ),
+                  icon: const Icon(Icons.content_paste),
+                  label: const Text('Import'),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             if (timetable.loading) const LinearProgressIndicator(),
@@ -372,6 +507,124 @@ class TimetablePage extends StatelessWidget {
           ],
         );
       },
+    ),
+  );
+}
+
+class _TimetableImport extends StatefulWidget {
+  const _TimetableImport({required this.timetable});
+  final DeviceList<ScheduledClass> timetable;
+
+  @override
+  State<_TimetableImport> createState() => _TimetableImportState();
+}
+
+class _TimetableImportState extends State<_TimetableImport> {
+  final _code = TextEditingController();
+  List<ScheduledClass>? _preview;
+  String? _error;
+  bool _saving = false;
+
+  void _read() {
+    try {
+      final slots = readTimetableInvite(_code.text);
+      setState(() {
+        _preview = slots;
+        _error = null;
+      });
+    } on FormatException {
+      setState(() {
+        _preview = null;
+        _error = 'Paste a valid CampusDesk timetable invite.';
+      });
+    }
+  }
+
+  Future<void> _save() async {
+    final slots = _preview;
+    if (slots == null) return;
+    setState(() => _saving = true);
+    try {
+      var added = 0;
+      await widget.timetable.update((saved) {
+        final next = mergeTimetables(saved, slots);
+        added = next.length - saved.length;
+        return next;
+      });
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.pop(context);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(switch (added) {
+            0 => 'These classes are already saved.',
+            1 => 'Added one class.',
+            _ => 'Added $added classes.',
+          }),
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = 'Could not save the timetable. Try again.';
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Import timetable')),
+    body: StudyBody(
+      children: [
+        TextField(
+          controller: _code,
+          maxLines: 3,
+          readOnly: _saving,
+          onChanged: (_) => setState(() {
+            _preview = null;
+            _error = null;
+          }),
+          decoration: const InputDecoration(labelText: 'Paste the invite'),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton(
+          onPressed: _saving ? null : _read,
+          child: const Text('Preview classes'),
+        ),
+        if (_error case final message?)
+          Text(
+            message,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        if (_preview case final slots?) ...[
+          const SizedBox(height: 12),
+          FilledButton(
+            onPressed: _saving ? null : _save,
+            child: const Text('Add to my timetable'),
+          ),
+          const SizedBox(height: 12),
+          for (final slot in slots)
+            ListTile(
+              title: Text(slot.subject),
+              subtitle: Text(
+                [
+                  _weekdays[slot.day - 1],
+                  slot.time.format(context),
+                  if (slot.room.isNotEmpty) slot.room,
+                  if (slot.code.isNotEmpty) slot.code,
+                ].join(' · '),
+              ),
+            ),
+        ],
+      ],
     ),
   );
 }

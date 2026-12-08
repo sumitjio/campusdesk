@@ -51,11 +51,13 @@ import UserNotifications
             }
           }
         case "share":
-          guard let item = path.flatMap(self.checkedFile) ?? (arguments["url"] as? String).flatMap({ URL(string: $0) }),
+          let url = path.flatMap(self.checkedFile) ?? (arguments["url"] as? String).flatMap({ URL(string: $0) })
+          let item: Any? = url.map { $0 as Any } ?? arguments["text"]
+          guard let item,
                 let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
                   .first(where: { $0.activationState == .foregroundActive }),
                 let root = scene.windows.first(where: { $0.isKeyWindow })?.rootViewController else {
-            result(FlutterError(code: "share", message: "Could not share the circular.", details: nil))
+            result(FlutterError(code: "share", message: "Could not share the item.", details: nil))
             return
           }
           var presenter = root

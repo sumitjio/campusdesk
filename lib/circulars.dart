@@ -16,6 +16,7 @@ import 'circular_reminders.dart';
 import 'design.dart';
 import 'erp.dart';
 import 'library.dart';
+import 'semester_alerts.dart';
 
 export 'circular.dart';
 
@@ -282,6 +283,20 @@ class _CircularsPageState extends State<CircularsPage> {
               ),
             ),
             const SizedBox(height: 12),
+            if (Platform.isAndroid) ...[
+              Tile(
+                icon: Icons.notifications_active_outlined,
+                title: 'Semester alerts',
+                subtitle: 'Follow new B.Tech notices for your semester',
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const SemesterAlertsPage(),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             if (widget.demo) ...[
               const Pill(
                 'Sample circulars',

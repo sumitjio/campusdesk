@@ -8,10 +8,26 @@ import 'timetable.dart';
 import 'weekly_attendance.dart';
 
 class AttendanceState extends ChangeNotifier {
-  AttendanceState(this.erp, {required this.demo});
+  AttendanceState(this.erp, {required this.demo})
+    : _totals = demo || erp.accountId <= 0
+          ? null
+          : DeviceList<CourseAttendance>(
+              'campus_desk_attendance_totals_${erp.accountId}',
+              CourseAttendance.fromJson,
+              (course) => {
+                'name': course.name,
+                'code': course.code,
+                'id': course.id,
+                'present': course.present,
+                'total': course.total,
+              },
+            );
   final Erp erp;
   final bool demo;
+  final DeviceList<CourseAttendance>? _totals;
   Attendance? data;
+  List<AttendanceChange> changes = const [];
+  DateTime? changesAt;
   DateTime? lastSyncedAt;
   String? error;
   bool loading = false;
@@ -23,8 +39,44 @@ class AttendanceState extends ChangeNotifier {
     error = null;
     notifyListeners();
     try {
-      data = demo ? _sample : await erp.attendance();
-      if (!demo) lastSyncedAt = DateTime.now();
+      final previous = data;
+      final next = demo ? _sample : await erp.attendance();
+      if (_closed) return;
+      data = next;
+      if (!demo) {
+        lastSyncedAt = DateTime.now();
+        if (next.courses.isNotEmpty) {
+          final totals = _totals;
+          if (totals != null) await totals.ready;
+          if (_closed) return;
+          final old = previous?.courses.isNotEmpty == true
+              ? previous!.courses
+              : totals?.items ?? const [];
+          final updated = attendanceChanges(old, next.courses);
+          if (updated.isNotEmpty) {
+            changes = updated;
+            changesAt = lastSyncedAt;
+          } else {
+            changes = changes
+                .where(
+                  (change) => next.courses.any(
+                    (course) =>
+                        _courseKey(course) == _courseKey(change.current) &&
+                        course.present == change.current.present &&
+                        course.total == change.current.total,
+                  ),
+                )
+                .toList();
+          }
+          if (totals != null && !totals.failed) {
+            try {
+              await totals.update((_) => next.courses);
+            } on Exception {
+              // The previous in-memory result still supports comparisons.
+            }
+          }
+        }
+      }
     } on ErpError catch (e) {
       error = e.message;
     } catch (_) {
@@ -38,8 +90,56 @@ class AttendanceState extends ChangeNotifier {
   @override
   void dispose() {
     _closed = true;
+    _totals?.dispose();
     super.dispose();
   }
+}
+
+typedef AttendanceChange = ({
+  CourseAttendance current,
+  int absences,
+  int attended,
+});
+
+String _courseKey(CourseAttendance course) {
+  final code = course.code.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
+  if (code.isNotEmpty) return 'code:$code';
+  if (course.id > 0) return 'id:${course.id}';
+  return '';
+}
+
+List<AttendanceChange> attendanceChanges(
+  List<CourseAttendance> previous,
+  List<CourseAttendance> current,
+) {
+  final before = <String, List<CourseAttendance>>{};
+  final after = <String, List<CourseAttendance>>{};
+  for (final course in previous) {
+    (before[_courseKey(course)] ??= []).add(course);
+  }
+  for (final course in current) {
+    (after[_courseKey(course)] ??= []).add(course);
+  }
+  final result = <AttendanceChange>[];
+  for (final entry in after.entries) {
+    final last = before[entry.key];
+    if (entry.key.isEmpty || last?.length != 1 || entry.value.length != 1) {
+      continue;
+    }
+    final first = last!.single;
+    final next = entry.value.single;
+    if ((first.id > 0 && next.id > 0 && first.id != next.id) ||
+        first.name.trim().toLowerCase() != next.name.trim().toLowerCase() ||
+        (first.total > 0 && next.total == 0)) {
+      continue;
+    }
+    final attended = next.present - first.present;
+    final absences = (next.total - first.total) - attended;
+    if (attended != 0 || absences != 0) {
+      result.add((current: next, absences: absences, attended: attended));
+    }
+  }
+  return result;
 }
 
 final _sample = Attendance.read({
@@ -126,6 +226,39 @@ class AttendancePage extends StatelessWidget {
   final AttendanceState state;
   final DeviceList<ScheduledClass> timetable;
 
+  void _openSubject(
+    BuildContext context,
+    Attendance data,
+    CourseAttendance course,
+  ) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => SubjectPage(
+          course: course,
+          records: data.records
+              .where((record) => record.belongsTo(course))
+              .toList(),
+        ),
+      ),
+    );
+  }
+
+  String _details(AttendanceChange change) {
+    final absences = change.absences;
+    final attended = change.attended;
+    final course = change.current;
+    final needed = course.toTarget;
+    String delta(int count, String label) =>
+        '${count > 0 ? '+' : '−'}${count.abs()} $label';
+    return [
+      if (absences != 0)
+        delta(absences, absences.abs() == 1 ? 'absence' : 'absences'),
+      if (attended != 0) delta(attended, 'attended'),
+      '${course.percent.toStringAsFixed(1)}%',
+      needed == 0 ? '75% target met' : 'Attend $needed more to reach 75%',
+    ].join(' · ');
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: state,
@@ -158,6 +291,25 @@ class AttendancePage extends StatelessWidget {
           ],
           if (data != null) ...[
             _OverallCard(course: data.overall),
+            if (data.courses.isNotEmpty && state.changes.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Section(
+                'Attendance changes',
+                subtitle:
+                    'Compared with the previous saved ERP totals · ${MaterialLocalizations.of(context).formatShortDate(state.changesAt!)}',
+              ),
+              const SizedBox(height: 9),
+              for (final change in state.changes) ...[
+                Tile(
+                  icon: Icons.history,
+                  title: change.current.name,
+                  subtitle: _details(change),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _openSubject(context, data, change.current),
+                ),
+                const SizedBox(height: 9),
+              ],
+            ],
             if (data.partial) ...[
               const SizedBox(height: 12),
               const Notice(
@@ -214,16 +366,7 @@ class AttendancePage extends StatelessWidget {
                   fill: course.percent >= 75 ? mint : const Color(0xffffeee4),
                   color: course.percent >= 75 ? moss : const Color(0xff873f20),
                 ),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => SubjectPage(
-                      course: course,
-                      records: data.records
-                          .where((record) => record.belongsTo(course))
-                          .toList(),
-                    ),
-                  ),
-                ),
+                onTap: () => _openSubject(context, data, course),
               ),
               const SizedBox(height: 9),
             ],

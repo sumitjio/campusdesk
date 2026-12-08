@@ -1,7 +1,7 @@
 name: campus_desk
 description: A redesigned study workspace for AKTU students.
 publish_to: none
-version: 1.0.10+11
+version: 1.0.11+12
 environment:
   sdk: ^3.10.7
 dependencies:

@@ -23,16 +23,19 @@ class MainActivity : FlutterActivity() {
     private val pdfWorker = Executors.newSingleThreadExecutor()
     private var reminderChannel: MethodChannel? = null
     private var openedReminder: String? = null
+    private var openedSemesterCircular: Map<String, String>? = null
     private var permissionResult: ((Boolean) -> Unit)? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         readReminder(intent)
+        readSemesterCircular(intent)
         super.onCreate(savedInstanceState)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         readReminder(intent)
+        readSemesterCircular(intent)
     }
 
     private fun readReminder(intent: Intent?) {
@@ -40,6 +43,31 @@ class MainActivity : FlutterActivity() {
         intent.removeExtra(CircularAlarms.reminderExtra)
         openedReminder = id
         reminderChannel?.invokeMethod("opened", null)
+    }
+
+    private fun readSemesterCircular(intent: Intent?) {
+        if (intent?.action != SemesterCirculars.action) return
+        val url = intent.getStringExtra("url")?.let(SemesterCirculars::safeDocument) ?: return
+        val title = intent.getStringExtra("title")?.take(1000)?.takeIf { it.isNotBlank() } ?: return
+        openedSemesterCircular = mapOf(
+            "url" to url,
+            "title" to title,
+            "department" to intent.getStringExtra("department").orEmpty().take(120),
+            "date" to intent.getStringExtra("date").orEmpty().take(20),
+        )
+        intent.action = null
+        reminderChannel?.invokeMethod("semesterOpened", null)
+    }
+
+    private fun withNotificationPermission(complete: (Boolean) -> Unit) {
+        if (permissionResult != null) {
+            complete(false)
+        } else if (CircularAlarms.permissionNeeded(this)) {
+            permissionResult = complete
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), CircularAlarms.permissionRequest)
+        } else {
+            complete(true)
+        }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -50,6 +78,27 @@ class MainActivity : FlutterActivity() {
                 "takeOpened" -> {
                     result.success(openedReminder)
                     openedReminder = null
+                }
+                "takeSemesterCircular" -> {
+                    result.success(openedSemesterCircular)
+                    openedSemesterCircular = null
+                }
+                "semesterConfig" -> result.success(SemesterCirculars.config(this))
+                "setSemesterConfig" -> {
+                    val enabled = call.argument<Boolean>("enabled") == true
+                    val complete: (Boolean) -> Unit = { allowed ->
+                        try {
+                            result.success(allowed && SemesterCirculars.configure(
+                                this,
+                                enabled,
+                                requireNotNull(call.argument<Int>("semester")),
+                                requireNotNull(call.argument<String>("branch")),
+                            ))
+                        } catch (_: Exception) {
+                            result.error("semester", "Could not configure semester alerts.", null)
+                        }
+                    }
+                    if (enabled) withNotificationPermission(complete) else complete(true)
                 }
                 "cancel" -> {
                     CircularAlarms.cancel(this, call.arguments as String)
@@ -69,14 +118,7 @@ class MainActivity : FlutterActivity() {
                             result.error("reminder", "Could not schedule the reminder.", null)
                         }
                     }
-                    if (permissionResult != null) {
-                        result.success(false)
-                    } else if (CircularAlarms.permissionNeeded(this)) {
-                        permissionResult = complete
-                        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), CircularAlarms.permissionRequest)
-                    } else {
-                        complete(true)
-                    }
+                    withNotificationPermission(complete)
                 }
                 else -> result.notImplemented()
             }
@@ -103,7 +145,7 @@ class MainActivity : FlutterActivity() {
                             share(call)
                             result.success(null)
                         } catch (_: Exception) {
-                            result.error("share", "Could not share the circular.", null)
+                            result.error("share", "Could not share the item.", null)
                         }
                     }
                     else -> result.notImplemented()
@@ -162,7 +204,7 @@ class MainActivity : FlutterActivity() {
             send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         } else {
             send.type = "text/plain"
-            send.putExtra(Intent.EXTRA_TEXT, requireNotNull(url))
+            send.putExtra(Intent.EXTRA_TEXT, requireNotNull(call.argument<String>("text") ?: url))
         }
         startActivity(Intent.createChooser(send, title))
     }
