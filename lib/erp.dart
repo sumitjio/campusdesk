@@ -395,15 +395,16 @@ class Erp {
     }
   }
 
+  // The ERP data endpoints can return HTTP 500 with Dart's default User-Agent.
+  Map<String, String> _dataHeaders(Json session) => _headersFor(session)
+    ..['User-Agent'] =
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36';
+
   Future<dynamic> _get(String path, Map<String, String> query) async {
     final uri = Uri.parse('$portalUrl$path').replace(queryParameters: query);
-    // The ERP data endpoints can return HTTP 500 with Dart's default User-Agent.
-    final headers = _headersFor(_session ?? {})
-      ..['User-Agent'] =
-          'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36';
     return _read(
       await _http
-          .get(uri, headers: headers)
+          .get(uri, headers: _dataHeaders(_session ?? {}))
           .timeout(const Duration(seconds: 20)),
     );
   }
@@ -627,7 +628,7 @@ class Erp {
     ).replace(queryParameters: {'studentUserId': _userId.toString()});
     final request = http.Request('GET', uri)
       ..followRedirects = false
-      ..headers.addAll(_headersFor(session));
+      ..headers.addAll(_dataHeaders(session));
     final response = await _http
         .send(request)
         .then(http.Response.fromStream)
