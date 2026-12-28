@@ -83,18 +83,49 @@ class SubjectMark {
 }
 
 class ExamMarks {
-  const ExamMarks(this.name, this.subjects, {this.total, this.maximum});
+  const ExamMarks(
+    this.name,
+    this.subjects, {
+    this.total,
+    this.maximum,
+    this.erpTotal,
+    this.erpMaximum,
+  });
 
   factory ExamMarks.fromJson(Json row) {
     final name = textOf(row, ['examName', 'ExamName'], 'Exam');
     final subjects = rows(
       row['subjects'] ?? row['Subjects'],
     ).map(SubjectMark.fromJson).toList();
+    final reported = _markNumber(textOf(row, ['totalScore', 'TotalScore']));
+    final limit = _markNumber(textOf(row, ['totalMaxScore', 'TotalMaxScore']));
+    final absent = RegExp(r'^(AB|absent)(?:\s*,|$)', caseSensitive: false);
+    final complete =
+        subjects.isNotEmpty &&
+        subjects.every((subject) {
+          final maximum = subject.maximum;
+          if (maximum == null || maximum <= 0) return false;
+          final score = subject.score;
+          return score == null
+              ? absent.hasMatch(subject.status)
+              : score >= 0 && score <= maximum;
+        });
+    if (!complete) {
+      return ExamMarks(name, subjects, total: reported, maximum: limit);
+    }
     return ExamMarks(
       name,
       subjects,
-      total: _markNumber(textOf(row, ['totalScore', 'TotalScore'])),
-      maximum: _markNumber(textOf(row, ['totalMaxScore', 'TotalMaxScore'])),
+      total: subjects.fold<double>(
+        0,
+        (sum, subject) => sum + (subject.score ?? 0),
+      ),
+      maximum: subjects.fold<double>(
+        0,
+        (sum, subject) => sum + subject.maximum!,
+      ),
+      erpTotal: reported,
+      erpMaximum: limit,
     );
   }
 
@@ -102,6 +133,14 @@ class ExamMarks {
   final List<SubjectMark> subjects;
   final double? total;
   final double? maximum;
+  final double? erpTotal;
+  final double? erpMaximum;
+
+  bool get differsFromErp =>
+      (erpTotal != null &&
+          (total == null || (erpTotal! - total!).abs() > 0.000001)) ||
+      (erpMaximum != null &&
+          (maximum == null || (erpMaximum! - maximum!).abs() > 0.000001));
 
   double? get percent {
     final score = total;
@@ -579,22 +618,26 @@ class Erp {
   }
 
   Future<List<ExamMarks>> examMarks() async {
-    if (!isSignedIn) {
+    final session = _session;
+    if (session == null || !isSignedIn) {
       throw const ErpError('Sign in to load your internal marks.');
     }
-    final session = _session;
-    final response = object(
-      // The official student dashboard reads published scores from V2.
-      await _get('/api/StudentExamDashboardV2/GetDashboardData', {
-        'studentUserId': _userId.toString(),
-      }),
-    );
+    final uri = Uri.parse(
+      '$portalUrl/api/StudentExamDashboard/GetDashboardData',
+    ).replace(queryParameters: {'studentUserId': _userId.toString()});
+    final request = http.Request('GET', uri)
+      ..followRedirects = false
+      ..headers.addAll(_headersFor(session));
+    final response = await _http
+        .send(request)
+        .then(http.Response.fromStream)
+        .timeout(const Duration(seconds: 20));
     if (!identical(session, _session)) {
       throw const ErpError('Sign in again to load your internal marks.');
     }
-    return rows(
-      response['exams'] ?? response['Exams'],
-    ).map(ExamMarks.fromJson).toList();
+    final data = object(_read(response));
+    final exams = rows(data['exams'] ?? data['Exams']);
+    return exams.map(ExamMarks.fromJson).toList();
   }
 
   Future<Attendance> attendance() async {

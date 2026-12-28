@@ -17,7 +17,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test(
-    'internal marks preserve the portal totals when subject rows differ',
+    'complete subject marks retain a separate ERP summary when totals differ',
     () {
       final exam = ExamMarks.fromJson({
         'totalScore': 53,
@@ -31,9 +31,12 @@ void main() {
             },
         ],
       });
-      expect(exam.total, 53);
-      expect(exam.maximum, 100);
-      expect(exam.percent, 53);
+      expect(exam.total, 68);
+      expect(exam.maximum, 150);
+      expect(exam.percent, closeTo(45.3333, 0.0001));
+      expect(exam.erpTotal, 53);
+      expect(exam.erpMaximum, 100);
+      expect(exam.differsFromErp, isTrue);
       expect(exam.subjects[1].score, 21);
       expect(exam.subjects.last.status, 'AB,PC');
       expect(exam.subjects.last.score, isNull);
@@ -47,11 +50,12 @@ void main() {
       });
       expect(partial.total, 44);
       expect(partial.maximum, 50);
+      expect(partial.differsFromErp, isFalse);
     },
   );
 
   test(
-    'ERP internal marks use the official dashboard V2 for the signed-in student',
+    'ERP internal marks request only the signed-in student dashboard',
     () async {
       FlutterSecureStorage.setMockInitialValues({});
       final erp = Erp(
@@ -66,7 +70,9 @@ void main() {
             case '/api/User':
             case '/api/User/GetByUserId/44':
               return http.Response('{}', 200);
-            case '/api/StudentExamDashboardV2/GetDashboardData':
+            case '/api/StudentExamDashboard/GetDashboardData':
+              expect(request.method, 'GET');
+              expect(request.followRedirects, isFalse);
               expect(uri.queryParameters, {'studentUserId': '44'});
               expect(request.headers['authorization'], 'Bearer test-session');
               return http.Response(
@@ -113,6 +119,7 @@ void main() {
     'a denied marks request offers the portal and explicit session renewal',
     (tester) async {
       FlutterSecureStorage.setMockInitialValues({});
+      var marksRequests = 0;
       final erp = Erp(
         client: MockClient((request) async {
           if (request.url.path == '/Token') {
@@ -122,10 +129,15 @@ void main() {
             );
           }
           if (request.url.path ==
-              '/api/StudentExamDashboardV2/GetDashboardData') {
+              '/api/StudentExamDashboard/GetDashboardData') {
+            marksRequests++;
             return http.Response('', 403);
           }
-          return http.Response('{}', 200);
+          if (request.url.path == '/api/User' ||
+              request.url.path == '/api/User/GetByUserId/44') {
+            return http.Response('{}', 200);
+          }
+          throw StateError('Unexpected test route');
         }),
       );
       await erp.signIn('student', 'test-password', remember: false);
@@ -149,6 +161,7 @@ void main() {
       expect(find.textContaining('HTTP 403'), findsOneWidget);
       expect(find.text('Retry'), findsNothing);
       expect(find.text('Open official ERP'), findsOneWidget);
+      expect(marksRequests, 1);
       expect(erp.isSignedIn, isTrue);
       await tester.tap(find.text('Sign in again'));
       await tester.pumpAndSettle();

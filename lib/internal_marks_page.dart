@@ -425,6 +425,13 @@ class _ExamSummary extends StatelessWidget {
                 : 'Total across $subjectCount ${subjectCount == 1 ? 'subject' : 'subjects'}',
             style: text.bodyMedium?.copyWith(color: heroMuted),
           ),
+          if (exam.differsFromErp) ...[
+            const SizedBox(height: 8),
+            Text(
+              'ERP summary ${_mark(exam.erpTotal)} / ${_mark(exam.erpMaximum)}',
+              style: text.bodyMedium?.copyWith(color: heroMuted),
+            ),
+          ],
           if (percent != null) ...[
             const SizedBox(height: 14),
             ClipRRect(
