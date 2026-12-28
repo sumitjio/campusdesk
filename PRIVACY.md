@@ -12,6 +12,8 @@ When you sign in, CampusDesk sends your username, password, and any requested au
 
 CampusDesk does not retain your password or verification code after sign-in. If you select Keep me signed in, CampusDesk stores the returned session and profile in encrypted storage on the device. Sign out to remove that saved session and profile. Without this option, CampusDesk uses the session during the current app session.
 
+The official marks dashboard opens in an embedded browser. It may ask you to sign in directly with AKGEC. CampusDesk clears the embedded browser's cookies, local storage and cache when opening and closing this view.
+
 ## Local preferences and reminders
 
 Theme preferences, timetable entries, solved-question progress, exam plans, and circular reminders are saved on the device. CampusDesk saves the previous subject totals in encrypted storage under each signed-in account so it can show attendance changes after you reopen the app. These totals stay on the device after sign-out and are used again when the same account signs in.

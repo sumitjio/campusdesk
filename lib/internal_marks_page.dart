@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 
 import 'design.dart';
 import 'erp.dart';
@@ -44,7 +45,11 @@ class _InternalMarksPageState extends State<InternalMarksPage> {
   String? _error;
   int? _accessStatus;
 
-  void _openPortal() => openExternal(context, Uri.parse(Erp.examReportUrl));
+  void _openPortal() {
+    Navigator.of(
+      context,
+    ).push<void>(MaterialPageRoute(builder: (_) => const _OfficialMarksPage()));
+  }
 
   Future<void> _signInAgain() async {
     if (_loading) return;
@@ -92,7 +97,7 @@ class _InternalMarksPageState extends State<InternalMarksPage> {
             _exams = [];
           }
           _error = error.status == 403
-              ? 'AKGEC ERP refused the marks request (HTTP 403). Check your marks on the official dashboard, or sign in again to renew your CampusDesk session.'
+              ? 'AKGEC ERP refused the marks request (HTTP 403). Open the official dashboard here and sign in there if prompted.'
               : error.message;
         });
       }
@@ -193,13 +198,163 @@ class _InternalMarksPageState extends State<InternalMarksPage> {
           if (!widget.demo && !_loading && !forbidden)
             TextButton.icon(
               onPressed: _openPortal,
-              icon: const Icon(Icons.open_in_new, size: 17),
+              icon: const Icon(Icons.school_outlined, size: 17),
               label: const Text('Open official ERP'),
             ),
         ],
       ),
     );
   }
+}
+
+class _OfficialMarksPage extends StatefulWidget {
+  const _OfficialMarksPage();
+
+  @override
+  State<_OfficialMarksPage> createState() => _OfficialMarksPageState();
+}
+
+class _OfficialMarksPageState extends State<_OfficialMarksPage> {
+  final _controller = WebViewController();
+  final _cookies = WebViewCookieManager();
+  bool _loading = true;
+  bool _failed = false;
+  bool _closing = false;
+  bool _ready = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _open();
+  }
+
+  Future<void> _clearSession() async {
+    await _cookies.clearCookies();
+    await _controller.clearLocalStorage();
+    await _controller.clearCache();
+  }
+
+  Future<void> _open() async {
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
+    try {
+      if (!_ready) {
+        await _clearSession();
+        await _controller.setJavaScriptMode(JavaScriptMode.unrestricted);
+        await _controller.setNavigationDelegate(
+          NavigationDelegate(
+            onNavigationRequest: (request) {
+              final uri = Uri.tryParse(request.url);
+              return uri != null &&
+                      uri.scheme == 'https' &&
+                      uri.host == 'erp.akgec.ac.in' &&
+                      uri.port == 443 &&
+                      uri.userInfo.isEmpty
+                  ? NavigationDecision.navigate
+                  : NavigationDecision.prevent;
+            },
+            onPageStarted: (_) {
+              if (mounted) setState(() => _loading = true);
+            },
+            onPageFinished: (_) {
+              if (mounted) setState(() => _loading = false);
+            },
+            onWebResourceError: (error) {
+              if (mounted && error.isForMainFrame == true) {
+                setState(() {
+                  _failed = true;
+                  _loading = false;
+                });
+              }
+            },
+          ),
+        );
+        _ready = true;
+      }
+      if (mounted && !_closing) {
+        await _controller.loadRequest(Uri.parse(Erp.examReportUrl));
+      }
+    } on Exception {
+      if (mounted) {
+        setState(() {
+          _failed = true;
+          _loading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _close() async {
+    if (_closing) return;
+    setState(() => _closing = true);
+    try {
+      await _controller.loadHtmlString('');
+      await _clearSession();
+    } on Exception {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not clear the ERP browser session.'),
+          ),
+        );
+      }
+    }
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: false,
+    onPopInvokedWithResult: (popped, _) {
+      if (!popped) _close();
+    },
+    child: Scaffold(
+      appBar: AppBar(
+        leading: BackButton(onPressed: _close),
+        title: const Text('AKGEC ERP'),
+        actions: [
+          IconButton(
+            tooltip: 'Open marks dashboard',
+            onPressed: _loading || _closing ? null : _open,
+            icon: const Icon(Icons.assessment_outlined),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            const Text('erp.akgec.ac.in'),
+            if (_loading || _closing) const LinearProgressIndicator(),
+            Expanded(
+              child: _closing
+                  ? const SizedBox.shrink()
+                  : _failed
+                  ? StudyBody(
+                      children: [
+                        Notice(
+                          'ERP page unavailable',
+                          'Check your connection and try again.',
+                          action: 'Retry',
+                          onAction: _open,
+                        ),
+                        TextButton(
+                          onPressed: () => openExternal(
+                            context,
+                            Uri.parse(Erp.examReportUrl),
+                          ),
+                          child: const Text('Open in browser'),
+                        ),
+                      ],
+                    )
+                  : WebViewWidget(controller: _controller),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 String _mark(double? value) {
