@@ -16,7 +16,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test(
-    'internal marks use complete subject rows and retain differing ERP totals',
+    'internal marks preserve the portal totals when subject rows differ',
     () {
       final exam = ExamMarks.fromJson({
         'totalScore': 53,
@@ -30,10 +30,10 @@ void main() {
             },
         ],
       });
-      expect(exam.total, 68);
-      expect(exam.maximum, 150);
-      expect(exam.percent!.toStringAsFixed(1), '45.3');
-      expect(exam.differsFromErp, isTrue);
+      expect(exam.total, 53);
+      expect(exam.maximum, 100);
+      expect(exam.percent, 53);
+      expect(exam.subjects[1].score, 21);
       expect(exam.subjects.last.status, 'AB,PC');
       expect(exam.subjects.last.score, isNull);
       final partial = ExamMarks.fromJson({
@@ -50,7 +50,7 @@ void main() {
   );
 
   test(
-    'ERP internal marks request is scoped to the signed-in student',
+    'ERP internal marks use the official dashboard V2 for the signed-in student',
     () async {
       FlutterSecureStorage.setMockInitialValues({});
       final erp = Erp(
@@ -65,7 +65,7 @@ void main() {
             case '/api/User':
             case '/api/User/GetByUserId/44':
               return http.Response('{}', 200);
-            case '/api/StudentExamDashboard/GetDashboardData':
+            case '/api/StudentExamDashboardV2/GetDashboardData':
               expect(uri.queryParameters, {'studentUserId': '44'});
               expect(request.headers['authorization'], 'Bearer test-session');
               return http.Response(
@@ -102,6 +102,7 @@ void main() {
       final exam = (await erp.examMarks()).single;
       expect(exam.percent, 31);
       expect(exam.subjects.first.code, 'CS1');
+      expect(exam.subjects.first.score, 15.5);
       expect(exam.subjects.last.score, isNull);
       expect(exam.subjects.last.status, 'AB,PC');
     },

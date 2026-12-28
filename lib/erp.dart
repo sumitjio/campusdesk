@@ -83,45 +83,18 @@ class SubjectMark {
 }
 
 class ExamMarks {
-  const ExamMarks(
-    this.name,
-    this.subjects, {
-    this.total,
-    this.maximum,
-    this.erpTotal,
-    this.erpMaximum,
-  });
+  const ExamMarks(this.name, this.subjects, {this.total, this.maximum});
 
   factory ExamMarks.fromJson(Json row) {
     final name = textOf(row, ['examName', 'ExamName'], 'Exam');
     final subjects = rows(
       row['subjects'] ?? row['Subjects'],
     ).map(SubjectMark.fromJson).toList();
-    final reported = _markNumber(textOf(row, ['totalScore', 'TotalScore']));
-    final limit = _markNumber(textOf(row, ['totalMaxScore', 'TotalMaxScore']));
-    final absent = RegExp(r'^(AB|absent)(?:\s*,|$)', caseSensitive: false);
-    final complete =
-        subjects.isNotEmpty &&
-        subjects.every(
-          (s) =>
-              s.maximum != null &&
-              s.maximum! > 0 &&
-              (s.score != null
-                  ? s.score! <= s.maximum!
-                  : absent.hasMatch(s.status)),
-        );
-    if (!complete) {
-      return ExamMarks(name, subjects, total: reported, maximum: limit);
-    }
-    final sum = subjects.fold<double>(0, (value, s) => value + (s.score ?? 0));
-    final max = subjects.fold<double>(0, (value, s) => value + s.maximum!);
     return ExamMarks(
       name,
       subjects,
-      total: sum,
-      maximum: max,
-      erpTotal: reported,
-      erpMaximum: limit,
+      total: _markNumber(textOf(row, ['totalScore', 'TotalScore'])),
+      maximum: _markNumber(textOf(row, ['totalMaxScore', 'TotalMaxScore'])),
     );
   }
 
@@ -129,13 +102,6 @@ class ExamMarks {
   final List<SubjectMark> subjects;
   final double? total;
   final double? maximum;
-  final double? erpTotal;
-  final double? erpMaximum;
-  bool get differsFromErp =>
-      (erpTotal != null &&
-          (total == null || (erpTotal! - total!).abs() > 0.000001)) ||
-      (erpMaximum != null &&
-          (maximum == null || (erpMaximum! - maximum!).abs() > 0.000001));
 
   double? get percent {
     final score = total;
@@ -618,7 +584,8 @@ class Erp {
     }
     final session = _session;
     final response = object(
-      await _get('/api/StudentExamDashboard/GetDashboardData', {
+      // The official student dashboard reads published scores from V2.
+      await _get('/api/StudentExamDashboardV2/GetDashboardData', {
         'studentUserId': _userId.toString(),
       }),
     );

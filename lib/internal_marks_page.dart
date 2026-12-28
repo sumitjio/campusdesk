@@ -129,7 +129,7 @@ class _InternalMarksPageState extends State<InternalMarksPage> {
               const SizedBox(height: 8),
             ],
           ],
-          if (!widget.demo && !_loading && exam == null)
+          if (!widget.demo && !_loading)
             TextButton.icon(
               onPressed: () =>
                   openExternal(context, Uri.parse(Erp.examReportUrl)),
@@ -192,18 +192,9 @@ class _ExamSummary extends StatelessWidget {
           ),
           const SizedBox(height: 5),
           Text(
-            exam.subjects.isEmpty || exam.total == null
-                ? 'ERP summary'
-                : 'Total across ${exam.subjects.length} ${exam.subjects.length == 1 ? 'subject' : 'subjects'}',
+            'Exam total',
             style: text.bodyMedium?.copyWith(color: heroMuted),
           ),
-          if (exam.differsFromErp) ...[
-            const SizedBox(height: 8),
-            Text(
-              'ERP summary: ${_mark(exam.erpTotal)} / ${_mark(exam.erpMaximum)}. The subject totals differ.',
-              style: text.bodyMedium?.copyWith(color: heroMuted),
-            ),
-          ],
           if (percent != null) ...[
             const SizedBox(height: 14),
             ClipRRect(
