@@ -5,18 +5,33 @@ import 'erp.dart';
 import 'library.dart';
 
 class InternalMarksPage extends StatefulWidget {
-  const InternalMarksPage({super.key, required this.erp, required this.demo});
+  const InternalMarksPage({
+    super.key,
+    required this.erp,
+    required this.demo,
+    required this.onSignInAgain,
+  });
 
-  static void open(BuildContext context, Erp erp, {required bool demo}) {
+  static void open(
+    BuildContext context,
+    Erp erp, {
+    required bool demo,
+    required Future<void> Function() onSignInAgain,
+  }) {
     Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) => InternalMarksPage(erp: erp, demo: demo),
+        builder: (_) => InternalMarksPage(
+          erp: erp,
+          demo: demo,
+          onSignInAgain: onSignInAgain,
+        ),
       ),
     );
   }
 
   final Erp erp;
   final bool demo;
+  final Future<void> Function() onSignInAgain;
 
   @override
   State<InternalMarksPage> createState() => _InternalMarksPageState();
@@ -27,6 +42,25 @@ class _InternalMarksPageState extends State<InternalMarksPage> {
   int _selected = 0;
   bool _loading = false;
   String? _error;
+  int? _accessStatus;
+
+  void _openPortal() => openExternal(context, Uri.parse(Erp.examReportUrl));
+
+  Future<void> _signInAgain() async {
+    if (_loading) return;
+    setState(() => _loading = true);
+    try {
+      await widget.onSignInAgain();
+      if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _error = 'Could not clear the saved session. Try signing in again.';
+        });
+      }
+    }
+  }
 
   @override
   void initState() {
@@ -39,6 +73,7 @@ class _InternalMarksPageState extends State<InternalMarksPage> {
     setState(() {
       _loading = true;
       _error = null;
+      _accessStatus = null;
     });
     try {
       final exams = widget.demo ? _sampleExams : await widget.erp.examMarks();
@@ -50,7 +85,17 @@ class _InternalMarksPageState extends State<InternalMarksPage> {
         _selected = matching < 0 ? 0 : matching;
       });
     } on ErpError catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      if (mounted) {
+        setState(() {
+          if (error.isAccessDenied) {
+            _accessStatus = error.status;
+            _exams = [];
+          }
+          _error = error.status == 403
+              ? 'AKGEC ERP refused the marks request (HTTP 403). Check your marks on the official dashboard, or sign in again to renew your CampusDesk session.'
+              : error.message;
+        });
+      }
     } on Exception {
       if (mounted) setState(() => _error = 'Could not reach the AKGEC ERP.');
     } finally {
@@ -61,20 +106,22 @@ class _InternalMarksPageState extends State<InternalMarksPage> {
   @override
   Widget build(BuildContext context) {
     final exam = _exams.isEmpty ? null : _exams[_selected];
+    final denied = _accessStatus != null;
+    final forbidden = _accessStatus == 403;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Internal marks'),
         actions: [
           IconButton(
             tooltip: 'Refresh marks',
-            onPressed: _loading ? null : _refresh,
+            onPressed: _loading || denied ? null : _refresh,
             icon: const Icon(Icons.refresh_rounded),
           ),
           const SizedBox(width: 8),
         ],
       ),
       body: StudyBody(
-        onRefresh: _refresh,
+        onRefresh: denied ? null : _refresh,
         children: [
           if (widget.demo) ...[
             const Align(
@@ -87,12 +134,20 @@ class _InternalMarksPageState extends State<InternalMarksPage> {
             const LinearProgressIndicator(),
             const SizedBox(height: 12),
           ],
-          if (_error != null) ...[
+          if (_error != null && !_loading) ...[
             Notice(
               'Marks unavailable',
               _error!,
-              action: 'Retry',
-              onAction: _refresh,
+              action: forbidden
+                  ? 'Open official ERP'
+                  : denied
+                  ? 'Sign in again'
+                  : 'Retry',
+              onAction: forbidden
+                  ? _openPortal
+                  : denied
+                  ? _signInAgain
+                  : _refresh,
             ),
             const SizedBox(height: 8),
           ],
@@ -129,10 +184,15 @@ class _InternalMarksPageState extends State<InternalMarksPage> {
               const SizedBox(height: 8),
             ],
           ],
-          if (!widget.demo && !_loading)
+          if (forbidden && !_loading)
             TextButton.icon(
-              onPressed: () =>
-                  openExternal(context, Uri.parse(Erp.examReportUrl)),
+              onPressed: _signInAgain,
+              icon: const Icon(Icons.login, size: 17),
+              label: const Text('Sign in again'),
+            ),
+          if (!widget.demo && !_loading && !forbidden)
+            TextButton.icon(
+              onPressed: _openPortal,
               icon: const Icon(Icons.open_in_new, size: 17),
               label: const Text('Open official ERP'),
             ),

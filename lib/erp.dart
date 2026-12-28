@@ -333,8 +333,8 @@ class Erp {
       final message = switch (status) {
         400 || 401 || 403 when signingIn =>
           'AKGEC ERP rejected the sign-in (HTTP $status). Check your account details or try the official ERP.',
-        401 || 403 =>
-          'AKGEC ERP denied access (HTTP $status). Sign in again to renew your session.',
+        401 => 'Your ERP session needs renewal. Sign in again.',
+        403 => 'AKGEC ERP denied access to this request (HTTP 403).',
         429 =>
           'AKGEC ERP is receiving too many requests. Wait before trying again.',
         >= 500 when signingIn =>

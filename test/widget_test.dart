@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:campus_desk/circulars.dart';
 import 'package:campus_desk/design.dart';
 import 'package:campus_desk/erp.dart';
+import 'package:campus_desk/internal_marks_page.dart';
 import 'package:campus_desk/library.dart';
 import 'package:campus_desk/main.dart';
 import 'package:flutter/material.dart';
@@ -105,6 +106,54 @@ void main() {
       expect(exam.subjects.first.score, 15.5);
       expect(exam.subjects.last.score, isNull);
       expect(exam.subjects.last.status, 'AB,PC');
+    },
+  );
+
+  testWidgets(
+    'a denied marks request offers the portal and explicit session renewal',
+    (tester) async {
+      FlutterSecureStorage.setMockInitialValues({});
+      final erp = Erp(
+        client: MockClient((request) async {
+          if (request.url.path == '/Token') {
+            return http.Response(
+              '{"access_token":"test-session","X-UserId":"44"}',
+              200,
+            );
+          }
+          if (request.url.path ==
+              '/api/StudentExamDashboardV2/GetDashboardData') {
+            return http.Response('', 403);
+          }
+          return http.Response('{}', 200);
+        }),
+      );
+      await erp.signIn('student', 'test-password', remember: false);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => InternalMarksPage.open(
+                context,
+                erp,
+                demo: false,
+                onSignInAgain: erp.signOut,
+              ),
+              child: const Text('Marks'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Marks'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('HTTP 403'), findsOneWidget);
+      expect(find.text('Retry'), findsNothing);
+      expect(find.text('Open official ERP'), findsOneWidget);
+      expect(erp.isSignedIn, isTrue);
+      await tester.tap(find.text('Sign in again'));
+      await tester.pumpAndSettle();
+      expect(erp.isSignedIn, isFalse);
+      expect(find.text('Marks'), findsOneWidget);
     },
   );
 

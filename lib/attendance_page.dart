@@ -222,9 +222,11 @@ class AttendancePage extends StatelessWidget {
     super.key,
     required this.state,
     required this.timetable,
+    required this.onSignInAgain,
   });
   final AttendanceState state;
   final DeviceList<ScheduledClass> timetable;
+  final Future<void> Function() onSignInAgain;
 
   void _openSubject(
     BuildContext context,
@@ -338,8 +340,12 @@ class AttendancePage extends StatelessWidget {
             title: 'Internal marks',
             subtitle: 'Exam totals and subject scores',
             trailing: const Icon(Icons.chevron_right),
-            onTap: () =>
-                InternalMarksPage.open(context, state.erp, demo: state.demo),
+            onTap: () => InternalMarksPage.open(
+              context,
+              state.erp,
+              demo: state.demo,
+              onSignInAgain: onSignInAgain,
+            ),
           ),
           if (data != null) ...[
             const SizedBox(height: 22),

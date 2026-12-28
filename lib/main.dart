@@ -14,7 +14,7 @@ import 'privacy_policy.dart';
 import 'semester_alerts.dart';
 import 'timetable.dart';
 
-const _appVersion = '1.0.13';
+const _appVersion = '1.0.14';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -612,7 +612,11 @@ class _DeskState extends State<Desk> {
         child: IndexedStack(
           index: tab.index,
           children: [
-            AttendancePage(state: attendance, timetable: timetable),
+            AttendancePage(
+              state: attendance,
+              timetable: timetable,
+              onSignInAgain: widget.onExit,
+            ),
             PlusPage(
               demo: widget.demo,
               version: _appVersion,
@@ -620,6 +624,7 @@ class _DeskState extends State<Desk> {
                 context,
                 widget.erp,
                 demo: widget.demo,
+                onSignInAgain: widget.onExit,
               ),
               onLibrary: () => setState(() => tab = _DeskTab.library),
               onAbout: () => Navigator.of(
