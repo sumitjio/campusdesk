@@ -162,17 +162,22 @@ class _InternalMarksPageState extends State<InternalMarksPage> {
               'Published marks will appear here when they are available in the ERP.',
             ),
           if (exam != null) ...[
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                for (var i = 0; i < _exams.length; i++)
-                  ChoiceChip(
-                    label: Text(_exams[i].name),
-                    selected: _selected == i,
-                    onSelected: (_) => setState(() => _selected = i),
-                  ),
-              ],
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (var i = 0; i < _exams.length; i++)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 8),
+                      child: ChoiceChip(
+                        tooltip: _exams[i].name,
+                        label: Text(_examTabLabel(_exams[i].name)),
+                        selected: _selected == i,
+                        onSelected: (_) => setState(() => _selected = i),
+                      ),
+                    ),
+                ],
+              ),
             ),
             const SizedBox(height: 12),
             _ExamSummary(exam: exam),
@@ -364,6 +369,13 @@ String _mark(double? value) {
       : value.toStringAsFixed(6).replaceFirst(RegExp(r'0+$'), '');
 }
 
+String _examTabLabel(String name) => switch (name.trim().toLowerCase()) {
+  'sessional test 1' => 'ST1',
+  'sessional test 2' => 'ST2',
+  'pre-university test' || 'pre university test' => 'PUT',
+  _ => name,
+};
+
 class _ExamSummary extends StatelessWidget {
   const _ExamSummary({required this.exam});
 
@@ -373,6 +385,7 @@ class _ExamSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final percent = exam.percent;
+    final subjectCount = exam.subjects.length;
     return Spotlight(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -407,7 +420,9 @@ class _ExamSummary extends StatelessWidget {
           ),
           const SizedBox(height: 5),
           Text(
-            'Exam total',
+            subjectCount == 0
+                ? 'Exam total'
+                : 'Total across $subjectCount ${subjectCount == 1 ? 'subject' : 'subjects'}',
             style: text.bodyMedium?.copyWith(color: heroMuted),
           ),
           if (percent != null) ...[
@@ -435,22 +450,54 @@ class _MarkRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final hasStatus = subject.score == null && subject.status.isNotEmpty;
     final mark = hasStatus ? subject.status : _mark(subject.score);
-    return Tile(
-      icon: Icons.menu_book_outlined,
-      title: subject.name,
-      subtitle: [
-        if (subject.code.isNotEmpty) subject.code,
-        if (subject.score != null && subject.status.isNotEmpty) subject.status,
-      ].join(' · '),
-      trailing: Pill(
-        subject.maximum == null ? mark : '$mark / ${_mark(subject.maximum)}',
-        fill: hasStatus ? const Color(0xffffe9d9) : colors.secondaryContainer,
-        color: hasStatus
-            ? const Color(0xff873f20)
-            : colors.onSecondaryContainer,
+    final details = [
+      if (subject.code.isNotEmpty) subject.code,
+      if (subject.score != null && subject.status.isNotEmpty) subject.status,
+    ].join(' · ');
+    return Panel(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Row(
+        children: [
+          Expanded(
+            flex: 3,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(subject.name, style: theme.textTheme.titleSmall),
+                if (details.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    details,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Flexible(
+            flex: 2,
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: Text(
+                subject.maximum == null
+                    ? mark
+                    : '$mark / ${_mark(subject.maximum)}',
+                textAlign: TextAlign.end,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: hasStatus ? colors.error : colors.primary,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

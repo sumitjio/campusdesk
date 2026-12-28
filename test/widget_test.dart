@@ -174,9 +174,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Sample marks'), findsOneWidget);
     expect(find.text('52.0%'), findsOneWidget);
+    expect(find.text('Total across 3 subjects'), findsOneWidget);
     expect(find.text('Absent / 25'), findsOneWidget);
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Sessional Test 2'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'ST2'));
     await tester.pumpAndSettle();
+    expect(find.text('Sessional Test 2'), findsOneWidget);
     expect(find.text('81.3%'), findsOneWidget);
     expect(find.text('Absent / 25'), findsNothing);
   });
