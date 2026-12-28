@@ -146,7 +146,7 @@ String _mark(double? value) {
   if (value == null) return '—';
   return value == value.roundToDouble()
       ? value.toStringAsFixed(0)
-      : value.toString();
+      : value.toStringAsFixed(6).replaceFirst(RegExp(r'0+$'), '');
 }
 
 class _ExamSummary extends StatelessWidget {
@@ -192,11 +192,18 @@ class _ExamSummary extends StatelessWidget {
           ),
           const SizedBox(height: 5),
           Text(
-            exam.subjects.isEmpty
-                ? 'Total marks'
+            exam.subjects.isEmpty || exam.total == null
+                ? 'ERP summary'
                 : 'Total across ${exam.subjects.length} ${exam.subjects.length == 1 ? 'subject' : 'subjects'}',
             style: text.bodyMedium?.copyWith(color: heroMuted),
           ),
+          if (exam.differsFromErp) ...[
+            const SizedBox(height: 8),
+            Text(
+              'ERP summary: ${_mark(exam.erpTotal)} / ${_mark(exam.erpMaximum)}. The subject totals differ.',
+              style: text.bodyMedium?.copyWith(color: heroMuted),
+            ),
+          ],
           if (percent != null) ...[
             const SizedBox(height: 14),
             ClipRRect(
@@ -223,12 +230,15 @@ class _MarkRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final hasStatus = subject.status.isNotEmpty;
+    final hasStatus = subject.score == null && subject.status.isNotEmpty;
     final mark = hasStatus ? subject.status : _mark(subject.score);
     return Tile(
       icon: Icons.menu_book_outlined,
       title: subject.name,
-      subtitle: subject.code,
+      subtitle: [
+        if (subject.code.isNotEmpty) subject.code,
+        if (subject.score != null && subject.status.isNotEmpty) subject.status,
+      ].join(' · '),
       trailing: Pill(
         subject.maximum == null ? mark : '$mark / ${_mark(subject.maximum)}',
         fill: hasStatus ? const Color(0xffffe9d9) : colors.secondaryContainer,

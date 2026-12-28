@@ -56,19 +56,22 @@ class SubjectMark {
   });
 
   factory SubjectMark.fromJson(Json row) {
-    final rawScore = row['score'] ?? row['Score'];
+    final rawScore = textOf(row, ['score', 'Score']);
     final score = _markNumber(rawScore);
+    final status = textOf(row, [
+      'status',
+      'Status',
+      'scoreStatus',
+      'ScoreStatus',
+    ]);
+    final absent = RegExp(r'^(AB|absent)(?:\s*,|$)', caseSensitive: false);
+    final label = score == null && rawScore.isNotEmpty ? rawScore : status;
     return SubjectMark(
       textOf(row, ['subjectName', 'SubjectName'], 'Unnamed subject'),
       textOf(row, ['subjectCode', 'SubjectCode', 'code', 'Code']),
-      score,
-      _markNumber(row['maxScore'] ?? row['MaxScore']),
-      status: textOf(row, [
-        'status',
-        'Status',
-        'scoreStatus',
-        'ScoreStatus',
-      ], score == null ? (rawScore?.toString().trim() ?? '') : ''),
+      score == 0 && absent.hasMatch(label) ? null : score,
+      _markNumber(textOf(row, ['maxScore', 'MaxScore'])),
+      status: label,
     );
   }
 
@@ -80,19 +83,59 @@ class SubjectMark {
 }
 
 class ExamMarks {
-  const ExamMarks(this.name, this.subjects, {this.total, this.maximum});
+  const ExamMarks(
+    this.name,
+    this.subjects, {
+    this.total,
+    this.maximum,
+    this.erpTotal,
+    this.erpMaximum,
+  });
 
-  factory ExamMarks.fromJson(Json row) => ExamMarks(
-    textOf(row, ['examName', 'ExamName'], 'Exam'),
-    rows(row['subjects'] ?? row['Subjects']).map(SubjectMark.fromJson).toList(),
-    total: _markNumber(row['totalScore'] ?? row['TotalScore']),
-    maximum: _markNumber(row['totalMaxScore'] ?? row['TotalMaxScore']),
-  );
+  factory ExamMarks.fromJson(Json row) {
+    final name = textOf(row, ['examName', 'ExamName'], 'Exam');
+    final subjects = rows(
+      row['subjects'] ?? row['Subjects'],
+    ).map(SubjectMark.fromJson).toList();
+    final reported = _markNumber(textOf(row, ['totalScore', 'TotalScore']));
+    final limit = _markNumber(textOf(row, ['totalMaxScore', 'TotalMaxScore']));
+    final absent = RegExp(r'^(AB|absent)(?:\s*,|$)', caseSensitive: false);
+    final complete =
+        subjects.isNotEmpty &&
+        subjects.every(
+          (s) =>
+              s.maximum != null &&
+              s.maximum! > 0 &&
+              (s.score != null
+                  ? s.score! <= s.maximum!
+                  : absent.hasMatch(s.status)),
+        );
+    if (!complete) {
+      return ExamMarks(name, subjects, total: reported, maximum: limit);
+    }
+    final sum = subjects.fold<double>(0, (value, s) => value + (s.score ?? 0));
+    final max = subjects.fold<double>(0, (value, s) => value + s.maximum!);
+    return ExamMarks(
+      name,
+      subjects,
+      total: sum,
+      maximum: max,
+      erpTotal: reported,
+      erpMaximum: limit,
+    );
+  }
 
   final String name;
   final List<SubjectMark> subjects;
   final double? total;
   final double? maximum;
+  final double? erpTotal;
+  final double? erpMaximum;
+  bool get differsFromErp =>
+      (erpTotal != null &&
+          (total == null || (erpTotal! - total!).abs() > 0.000001)) ||
+      (erpMaximum != null &&
+          (maximum == null || (erpMaximum! - maximum!).abs() > 0.000001));
 
   double? get percent {
     final score = total;

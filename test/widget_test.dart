@@ -16,6 +16,40 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test(
+    'internal marks use complete subject rows and retain differing ERP totals',
+    () {
+      final exam = ExamMarks.fromJson({
+        'totalScore': 53,
+        'totalMaxScore': 100,
+        'subjects': [
+          for (final score in [15, 21, 15, 'AB,PC', 17, 0])
+            {
+              'score': score,
+              'maxScore': 25,
+              'status': score == 0 ? 'AB,PC' : 'Published',
+            },
+        ],
+      });
+      expect(exam.total, 68);
+      expect(exam.maximum, 150);
+      expect(exam.percent!.toStringAsFixed(1), '45.3');
+      expect(exam.differsFromErp, isTrue);
+      expect(exam.subjects.last.status, 'AB,PC');
+      expect(exam.subjects.last.score, isNull);
+      final partial = ExamMarks.fromJson({
+        'totalScore': 44,
+        'totalMaxScore': 50,
+        'subjects': [
+          {'score': 20, 'maxScore': 25},
+          {'status': 'Pending', 'maxScore': 25},
+        ],
+      });
+      expect(partial.total, 44);
+      expect(partial.maximum, 50);
+    },
+  );
+
+  test(
     'ERP internal marks request is scoped to the signed-in student',
     () async {
       FlutterSecureStorage.setMockInitialValues({});
