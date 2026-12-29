@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import 'design.dart';
+import 'device_list.dart';
+import 'entered_marks.dart';
 import 'erp.dart';
 import 'library.dart';
 
@@ -44,6 +46,42 @@ class _InternalMarksPageState extends State<InternalMarksPage> {
   bool _loading = false;
   String? _error;
   int? _accessStatus;
+  DeviceList<ExamMarks>? _entered;
+  bool _savingMarks = false;
+
+  void _marksChanged() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _enterMarks(ExamMarks exam, ExamMarks? saved) async {
+    final entered = _entered;
+    if (entered == null || _savingMarks) return;
+    final result = await Navigator.of(context).push<ExamMarks>(
+      MaterialPageRoute(
+        builder: (_) => EnteredMarksPage(exam: exam, saved: saved),
+      ),
+    );
+    if (!mounted || result == null) return;
+    setState(() => _savingMarks = true);
+    try {
+      await entered.update(
+        (items) => [
+          for (final item in items)
+            if (item.identity != exam.identity) item,
+          if (result.subjects.isNotEmpty)
+            ExamMarks.fromJson(encodeEnteredMarks(result)),
+        ],
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not save marks on this device.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _savingMarks = false);
+    }
+  }
 
   void _openPortal() {
     Navigator.of(
@@ -70,7 +108,22 @@ class _InternalMarksPageState extends State<InternalMarksPage> {
   @override
   void initState() {
     super.initState();
+    if (!widget.demo && widget.erp.isSignedIn) {
+      final semester =
+          widget.erp.student?.value(['semester', 'selectedSemester']) ?? '';
+      _entered = DeviceList(
+        'campus_entered_marks_${widget.erp.accountId}_$semester',
+        ExamMarks.fromJson,
+        encodeEnteredMarks,
+      )..addListener(_marksChanged);
+    }
     _refresh();
+  }
+
+  @override
+  void dispose() {
+    _entered?.dispose();
+    super.dispose();
   }
 
   Future<void> _refresh() async {
@@ -129,6 +182,13 @@ class _InternalMarksPageState extends State<InternalMarksPage> {
   @override
   Widget build(BuildContext context) {
     final exam = _exams.isEmpty ? null : _exams[_selected];
+    final entered = _entered;
+    final saved = exam?.hasInvalidScores == true
+        ? entered?.items
+              .where((item) => item.identity == exam?.identity)
+              .firstOrNull
+        : null;
+    final displayed = saved ?? exam;
     final denied = _accessStatus != null;
     final forbidden = _accessStatus == 403;
     return Scaffold(
@@ -198,26 +258,38 @@ class _InternalMarksPageState extends State<InternalMarksPage> {
               ),
             ),
             const SizedBox(height: 12),
-            if (exam.hasInvalidScores)
-              const Notice(
+            if (exam.hasInvalidScores && saved == null)
+              Notice(
                 'Scores need verification',
-                'The ERP returned repeated scores or marks above the maximum. Check your exam record before using these results.',
+                'The ERP returned inconsistent scores. You can enter the scores from your exam record.',
+                action: entered == null ? null : 'Enter marks',
+                onAction: entered == null || entered.loading || _savingMarks
+                    ? null
+                    : () => _enterMarks(exam, saved),
               )
-            else
-              _ExamSummary(exam: exam),
-            if (!exam.hasInvalidScores) ...[
+            else if (displayed != null)
+              _ExamSummary(exam: displayed),
+            if (saved != null) ...[
+              const SizedBox(height: 12),
+              const Text('Entered by you · Saved on this device'),
+              TextButton(
+                onPressed: _savingMarks ? null : () => _enterMarks(exam, saved),
+                child: const Text('Edit entered marks'),
+              ),
+            ],
+            if (displayed != null && !displayed.hasInvalidScores) ...[
               const SizedBox(height: 20),
               Text(
                 'Subjects',
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
               const SizedBox(height: 9),
-              if (exam.subjects.isEmpty)
+              if (displayed.subjects.isEmpty)
                 const Notice(
                   'No subject marks',
                   'The ERP has only published the exam summary.',
                 ),
-              for (final subject in exam.subjects) ...[
+              for (final subject in displayed.subjects) ...[
                 _MarkRow(subject: subject),
                 const SizedBox(height: 8),
               ],

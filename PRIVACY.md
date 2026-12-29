@@ -18,6 +18,8 @@ The official marks dashboard opens in an embedded browser. It may ask you to sig
 
 Theme preferences, timetable entries, solved-question progress, exam plans, and circular reminders are saved on the device. CampusDesk saves the previous subject totals in encrypted storage under each signed-in account so it can show attendance changes after you reopen the app. These totals stay on the device after sign-out and are used again when the same account signs in.
 
+Marks you enter are saved in encrypted storage on this device for the signed-in account. You can clear entered marks by editing the exam, emptying its score fields, and saving. CampusDesk does not send your entered marks to the ERP.
+
 CampusDesk may cache public circulars and PDFs. If you enable Android semester alerts, the device saves your chosen semester and branch and checks the public AKTU feed in the background. The app compares titles on the device. It does not send your coursework or preferences to AKTU with the feed request. Notifications use the public title and, for a reminder, the deadline you choose. When a new notice's title explicitly states a deadline, the alert may show that date. Notification details may be visible on the lock screen, depending on your Android settings.
 
 CampusDesk excludes stored preferences from Android backup and device transfer. To remove all locally stored CampusDesk data, use Clear storage in Android app settings or uninstall the app. You can remove timetable entries and reminders individually. CampusDesk does not create or delete AKGEC ERP accounts. For changes to college records or an ERP account, contact AKGEC.

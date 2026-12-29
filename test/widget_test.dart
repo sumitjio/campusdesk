@@ -16,6 +16,71 @@ import 'package:http/testing.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  testWidgets('entered marks persist separately from inconsistent ERP marks', (
+    tester,
+  ) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final erp = Erp(
+      client: MockClient((request) async {
+        if (request.url.path == '/Token') {
+          return http.Response(
+            '{"access_token":"test-session","X-UserId":"44"}',
+            200,
+          );
+        }
+        if (request.url.path != '/api/StudentExamDashboard/GetDashboardData') {
+          return http.Response('{}', 200);
+        }
+        return http.Response(
+          jsonEncode({
+            'exams': [
+              {
+                'examName': 'ST-1',
+                'subjects': [
+                  for (final name in [
+                    'Web Technology',
+                    'Algorithms',
+                    'Web Technology',
+                  ])
+                    {'subjectName': name, 'score': 11, 'maxScore': 25},
+                ],
+              },
+            ],
+          }),
+          200,
+        );
+      }),
+    );
+    await erp.signIn('student', 'test-password', remember: false);
+
+    Widget page() => MaterialApp(
+      home: InternalMarksPage(
+        erp: erp,
+        demo: false,
+        onSignInAgain: erp.signOut,
+      ),
+    );
+    await tester.pumpWidget(page());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Enter marks'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextFormField), findsNWidgets(2));
+    await tester.enterText(find.byType(TextFormField).first, '26/25');
+    await tester.tap(find.text('Save marks'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a score up to the maximum.'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).first, '21/25');
+    await tester.tap(find.text('Save marks'));
+    await tester.pumpAndSettle();
+    expect(find.text('Entered by you · Saved on this device'), findsOneWidget);
+    expect(find.text('21 / 25'), findsNWidgets(2));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(page());
+    await tester.pumpAndSettle();
+    expect(find.text('21 / 25'), findsNWidgets(2));
+  });
+
   test(
     'repeated ST1 values and impossible scores cannot become exam totals',
     () {
