@@ -14,7 +14,7 @@ import 'privacy_policy.dart';
 import 'semester_alerts.dart';
 import 'timetable.dart';
 
-const _appVersion = '1.0.17';
+const _appVersion = '1.0.18';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
