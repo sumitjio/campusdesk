@@ -198,18 +198,29 @@ class _InternalMarksPageState extends State<InternalMarksPage> {
               ),
             ),
             const SizedBox(height: 12),
-            _ExamSummary(exam: exam),
-            const SizedBox(height: 20),
-            Text('Subjects', style: Theme.of(context).textTheme.headlineSmall),
-            const SizedBox(height: 9),
-            if (exam.subjects.isEmpty)
+            if (exam.hasInvalidScores)
               const Notice(
-                'No subject marks',
-                'The ERP has only published the exam summary.',
+                'Scores need verification',
+                'The ERP returned repeated scores or marks above the maximum. Check your exam record before using these results.',
+              )
+            else
+              _ExamSummary(exam: exam),
+            if (!exam.hasInvalidScores) ...[
+              const SizedBox(height: 20),
+              Text(
+                'Subjects',
+                style: Theme.of(context).textTheme.headlineSmall,
               ),
-            for (final subject in exam.subjects) ...[
-              _MarkRow(subject: subject),
-              const SizedBox(height: 8),
+              const SizedBox(height: 9),
+              if (exam.subjects.isEmpty)
+                const Notice(
+                  'No subject marks',
+                  'The ERP has only published the exam summary.',
+                ),
+              for (final subject in exam.subjects) ...[
+                _MarkRow(subject: subject),
+                const SizedBox(height: 8),
+              ],
             ],
           ],
           if (forbidden && !_loading)
@@ -388,8 +399,8 @@ String _mark(double? value) {
 }
 
 String _examTabLabel(String name) => switch (name.trim().toLowerCase()) {
-  'sessional test 1' => 'ST1',
-  'sessional test 2' => 'ST2',
+  'sessional test 1' || 'st-1' => 'ST1',
+  'sessional test 2' || 'st-2' => 'ST2',
   'pre-university test' || 'pre university test' => 'PUT',
   _ => name,
 };

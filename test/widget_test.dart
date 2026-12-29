@@ -17,6 +17,41 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test(
+    'repeated ST1 values and impossible scores cannot become exam totals',
+    () {
+      final repeated = ExamMarks.fromJson({
+        'examName': 'ST-1',
+        'totalScore': 165,
+        'totalMaxScore': 375,
+        'subjects': [
+          for (final name in ['Web Technology', 'Algorithms', 'Web Technology'])
+            {'subjectName': name, 'score': 11, 'maxScore': 25},
+        ],
+      });
+      expect(repeated.hasInvalidScores, isTrue);
+      expect(repeated.total, isNull);
+      expect(repeated.percent, isNull);
+      final invalid = ExamMarks.fromJson({
+        'subjects': [
+          {'score': 11, 'maxScore': 10},
+        ],
+      });
+      expect(invalid.hasInvalidScores, isTrue);
+      expect(
+        SubjectMark.fromJson({'score': 11, 'isAbsent': true}).score,
+        isNull,
+      );
+      final valid = ExamMarks.fromJson({
+        'subjects': [
+          for (final name in ['Web Technology', 'Algorithms', 'Databases'])
+            {'subjectName': name, 'score': 21, 'maxScore': 25},
+        ],
+      });
+      expect(valid.total, 63);
+    },
+  );
+
+  test(
     'complete subject marks retain a separate ERP summary when totals differ',
     () {
       final exam = ExamMarks.fromJson({

@@ -65,11 +65,16 @@ class SubjectMark {
       'ScoreStatus',
     ]);
     final absent = RegExp(r'^(AB|absent)(?:\s*,|$)', caseSensitive: false);
-    final label = score == null && rawScore.isNotEmpty ? rawScore : status;
+    final isAbsent = row['isAbsent'] == true || row['IsAbsent'] == true;
+    final label = isAbsent && status.isEmpty
+        ? 'Absent'
+        : score == null && rawScore.isNotEmpty
+        ? rawScore
+        : status;
     return SubjectMark(
       textOf(row, ['subjectName', 'SubjectName'], 'Unnamed subject'),
       textOf(row, ['subjectCode', 'SubjectCode', 'code', 'Code']),
-      score == 0 && absent.hasMatch(label) ? null : score,
+      isAbsent || (score == 0 && absent.hasMatch(label)) ? null : score,
       _markNumber(textOf(row, ['maxScore', 'MaxScore'])),
       status: label,
     );
@@ -88,6 +93,7 @@ class ExamMarks {
     this.subjects, {
     this.examId = '',
     this.semester = '',
+    this.hasInvalidScores = false,
     this.total,
     this.maximum,
     this.erpTotal,
@@ -108,6 +114,32 @@ class ExamMarks {
     ).map(SubjectMark.fromJson).toList();
     final reported = _markNumber(textOf(row, ['totalScore', 'TotalScore']));
     final limit = _markNumber(textOf(row, ['totalMaxScore', 'TotalMaxScore']));
+    final scores = subjects.map((subject) => subject.score).whereType<double>();
+    final names = subjects.map(
+      (subject) => subject.name.toLowerCase().replaceAll(RegExp(r'\s+'), ' '),
+    );
+    final repeated =
+        scores.length >= 3 &&
+        scores.first > 0 &&
+        scores.toSet().length == 1 &&
+        names.toSet().length < subjects.length;
+    final outOfRange = subjects.any(
+      (subject) =>
+          subject.score != null &&
+          subject.maximum != null &&
+          subject.score! > subject.maximum!,
+    );
+    if (repeated ||
+        outOfRange ||
+        (reported != null && limit != null && reported > limit)) {
+      return ExamMarks(
+        name,
+        subjects,
+        examId: examId,
+        semester: semester,
+        hasInvalidScores: true,
+      );
+    }
     final absent = RegExp(r'^(AB|absent)(?:\s*,|$)', caseSensitive: false);
     final complete =
         subjects.isNotEmpty &&
@@ -150,6 +182,7 @@ class ExamMarks {
   final String name;
   final List<SubjectMark> subjects;
   final String examId;
+  final bool hasInvalidScores;
   final String semester;
   (String, String, String) get identity => (examId, semester, name);
   final double? total;
@@ -659,7 +692,32 @@ class Erp {
     }
     final data = object(_read(response));
     final exams = rows(data['exams'] ?? data['Exams']);
-    return exams.map(ExamMarks.fromJson).toList();
+    final results = exams.map(ExamMarks.fromJson).toList();
+    // Some dashboards repeat one value across every subject in every exam.
+    final scores = results
+        .expand((exam) => exam.subjects)
+        .map((subject) => subject.score)
+        .whereType<double>()
+        .toSet();
+    if (results.length > 1 &&
+        scores.length == 1 &&
+        scores.single > 0 &&
+        results.any((exam) => exam.hasInvalidScores)) {
+      return [
+        for (final exam in results)
+          if (exam.subjects.isEmpty)
+            exam
+          else
+            ExamMarks(
+              exam.name,
+              exam.subjects,
+              examId: exam.examId,
+              semester: exam.semester,
+              hasInvalidScores: true,
+            ),
+      ];
+    }
+    return results;
   }
 
   Future<Attendance> attendance() async {
