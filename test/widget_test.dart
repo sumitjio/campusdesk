@@ -115,6 +115,64 @@ void main() {
     },
   );
 
+  testWidgets('refresh keeps the selected PUT when exam order changes', (
+    tester,
+  ) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    var firstLoad = true;
+    final erp = Erp(
+      client: MockClient((request) async {
+        if (request.url.path == '/Token') {
+          return http.Response(
+            '{"access_token":"test-session","X-UserId":"44"}',
+            200,
+          );
+        }
+        if (request.url.path != '/api/StudentExamDashboard/GetDashboardData') {
+          return http.Response('{}', 200);
+        }
+        final semesters = firstLoad ? [3, 5] : [5, 3];
+        firstLoad = false;
+        return http.Response(
+          jsonEncode({
+            'exams': [
+              for (final semester in semesters)
+                {
+                  'examName': 'Pre-University Test',
+                  'semester': semester,
+                  'subjects': [
+                    {
+                      'subjectName': 'Algorithms',
+                      'score': semester == 3 ? 11 : 58,
+                      'maxScore': 70,
+                    },
+                  ],
+                },
+            ],
+          }),
+          200,
+        );
+      }),
+    );
+    await erp.signIn('student', 'test-password', remember: false);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: InternalMarksPage(
+          erp: erp,
+          demo: false,
+          onSignInAgain: erp.signOut,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('PUT · 5'));
+    await tester.pumpAndSettle();
+    expect(find.text('58 / 70'), findsNWidgets(2));
+    await tester.tap(find.byTooltip('Refresh marks'));
+    await tester.pumpAndSettle();
+    expect(find.text('58 / 70'), findsNWidgets(2));
+  });
+
   testWidgets(
     'a denied marks request offers the portal and explicit session renewal',
     (tester) async {

@@ -83,8 +83,12 @@ class _InternalMarksPageState extends State<InternalMarksPage> {
     try {
       final exams = widget.demo ? _sampleExams : await widget.erp.examMarks();
       if (!mounted) return;
-      final previousName = _exams.isEmpty ? null : _exams[_selected].name;
-      final matching = exams.indexWhere((exam) => exam.name == previousName);
+      final previous = _exams.isEmpty ? null : _exams[_selected].identity;
+      final samePosition =
+          _selected < exams.length && exams[_selected].identity == previous;
+      final matching = samePosition
+          ? _selected
+          : exams.indexWhere((exam) => exam.identity == previous);
       setState(() {
         _exams = exams;
         _selected = matching < 0 ? 0 : matching;
@@ -106,6 +110,20 @@ class _InternalMarksPageState extends State<InternalMarksPage> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  String _tabLabel(int index) {
+    final exam = _exams[index];
+    final label = _examTabLabel(exam.name);
+    final similar = _exams.where((other) => _examTabLabel(other.name) == label);
+    if (similar.length == 1) return label;
+    final semester = exam.semester;
+    if (semester.isNotEmpty &&
+        similar.where((e) => e.semester == semester).length == 1) {
+      return '$label · $semester';
+    }
+    final position = similar.takeWhile((e) => !identical(e, exam)).length + 1;
+    return '$label ($position)';
   }
 
   @override
@@ -171,7 +189,7 @@ class _InternalMarksPageState extends State<InternalMarksPage> {
                       padding: const EdgeInsetsDirectional.only(end: 8),
                       child: ChoiceChip(
                         tooltip: _exams[i].name,
-                        label: Text(_examTabLabel(_exams[i].name)),
+                        label: Text(_tabLabel(i)),
                         selected: _selected == i,
                         onSelected: (_) => setState(() => _selected = i),
                       ),

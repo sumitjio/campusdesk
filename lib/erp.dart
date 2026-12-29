@@ -86,6 +86,8 @@ class ExamMarks {
   const ExamMarks(
     this.name,
     this.subjects, {
+    this.examId = '',
+    this.semester = '',
     this.total,
     this.maximum,
     this.erpTotal,
@@ -94,6 +96,13 @@ class ExamMarks {
 
   factory ExamMarks.fromJson(Json row) {
     final name = textOf(row, ['examName', 'ExamName'], 'Exam');
+    final examId = textOf(row, ['examId', 'ExamId']);
+    final semester = textOf(row, [
+      'semester',
+      'Semester',
+      'semesterName',
+      'SemesterName',
+    ]);
     final subjects = rows(
       row['subjects'] ?? row['Subjects'],
     ).map(SubjectMark.fromJson).toList();
@@ -111,11 +120,20 @@ class ExamMarks {
               : score >= 0 && score <= maximum;
         });
     if (!complete) {
-      return ExamMarks(name, subjects, total: reported, maximum: limit);
+      return ExamMarks(
+        name,
+        subjects,
+        examId: examId,
+        semester: semester,
+        total: reported,
+        maximum: limit,
+      );
     }
     return ExamMarks(
       name,
       subjects,
+      examId: examId,
+      semester: semester,
       total: subjects.fold<double>(
         0,
         (sum, subject) => sum + (subject.score ?? 0),
@@ -131,6 +149,9 @@ class ExamMarks {
 
   final String name;
   final List<SubjectMark> subjects;
+  final String examId;
+  final String semester;
+  (String, String, String) get identity => (examId, semester, name);
   final double? total;
   final double? maximum;
   final double? erpTotal;
